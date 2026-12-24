@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    environment:
+      INPUT_DIR: /data/input
+      OUTPUT_DIR: /data/output
+    volumes:
+      # Hiro420側は読み取り専用でマウントする（書き換え事故防止）
+      - ../StellaSoraData/JP:/data/input:ro
+      # 生成物はホスト側の output/ に出す
+      - ./output:/data/output
+      # コードはマウントして、編集のたびに再ビルドしなくて済むようにする
+      - ./src:/app/src:ro
