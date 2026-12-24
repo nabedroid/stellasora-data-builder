@@ -47,23 +47,17 @@ def export(output_dir):
   type_dir = os.path.join(wiki_dir, "実績")
   os.makedirs(type_dir, exist_ok=True)
 
-  sections = []
   for type_id in sorted(grouped):
     type_records = grouped[type_id]
     type_name = type_records[0]["type_name"]
     section = render_type_section(type_id, type_name, type_records)
     if not section.endswith("\n"):
       section += "\n"
-    sections.append(section)
 
     type_path = os.path.join(type_dir, f"{type_name}.txt")
     with open(type_path, "w", encoding="utf-8", newline="\n") as f:
       f.write(section)
     print(f"type-{type_id} {type_name}: {len(type_records)} 件 -> {type_path}")
 
-  page_path = os.path.join(wiki_dir, "achievement.txt")
-  with open(page_path, "w", encoding="utf-8", newline="\n") as f:
-    f.write("\n".join(sections))
   print(f"Wiki実績一覧 {len(records)} 件")
-  print(f"page: {page_path}")
   return records

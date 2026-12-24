@@ -56,8 +56,7 @@ docker compose build
 # Achievementをoutput/achievement.jsonとoutput/achievement.csvに出力
 docker compose run --rm app python src/main.py achievement
 
-# achievement.jsonからWiki実績一覧をoutput/wiki/に出力
-# （フォーマット部分はsrc/wiki/achievement.pyのrender_type_sectionに実装する）
+# achievement.jsonからWiki実績一覧をoutput/wiki/実績/{タブ名}.txtに出力
 docker compose run --rm app python src/main.py wiki-achievement
 
 # 全カテゴリを出力
