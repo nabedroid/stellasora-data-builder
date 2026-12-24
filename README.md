@@ -50,9 +50,17 @@ docker compose build
 
 ## 実行
 
-プロジェクトルートで実行する。
-入力配下の JSON を列挙し、output/manifest.json に件数・合計サイズ・一覧を出す。
-まずこれでマウントが正しく通っているか確認できる。
+プロジェクトルートで実行する。引数で出力カテゴリを指定する。
+
+```powershell
+# Achievementをoutput/achievement.jsonとoutput/achievement.csvに出力
+docker compose run --rm app python src/main.py achievement
+
+# 全カテゴリを出力
+docker compose run --rm app python src/main.py all
+```
+
+引数を省略した場合は、入力配下の JSON を列挙して output/manifest.json に件数・合計サイズ・一覧を出す。まずこれでマウントが正しく通っているか確認できる。
 
 ```powershell
 docker compose run --rm app
@@ -62,5 +70,7 @@ docker compose run --rm app
 
 - `compose.yaml` — 入力（読み取り専用）・出力・src のマウント定義
 - `Dockerfile` — Python 3.12 + orjson
-- `src/main.py` — 入力スキャンと manifest 出力。`load_json` / `build_index` は今後の整形処理用
+- `src/main.py` — 入り口。サブコマンドで出力カテゴリを切り替える
+- `src/loader.py` — 入力JSONの読み込み・キャッシュ・索引作成
+- `src/exports/` — カテゴリ別の出力処理
 - `output/` — 生成物。Git 管理しない

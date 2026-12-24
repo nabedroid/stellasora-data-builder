@@ -1,18 +1,12 @@
+import argparse
 import os
 from datetime import datetime, timezone
 from pathlib import Path
 
 import orjson
 
-
-def load_json(path):
-  # JSONを1ファイル読み込む。大量に読む前提で標準jsonより速いorjsonを使う
-  return orjson.loads(path.read_bytes())
-
-
-def build_index(records, key):
-  # リストを毎回線形探索せず、IDをキーにした辞書で引けるようにする
-  return {record[key]: record for record in records}
+from exports import achievement
+from loader import DataLoader
 
 
 def scan_input(input_dir):
@@ -26,14 +20,7 @@ def scan_input(input_dir):
   return files
 
 
-def main():
-  input_dir = Path(os.environ.get("INPUT_DIR", "/data/input"))
-  output_dir = Path(os.environ.get("OUTPUT_DIR", "/data/output"))
-  output_dir.mkdir(parents=True, exist_ok=True)
-
-  if not input_dir.is_dir():
-    raise SystemExit(f"入力フォルダがありません: {input_dir}")
-
+def export_manifest(input_dir, output_dir):
   files = scan_input(input_dir)
   manifest = {
     "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -46,6 +33,33 @@ def main():
   )
   print(f"JSON {manifest['file_count']} 件 / {manifest['total_bytes']:,} bytes")
   print(f"manifest: {output_dir / 'manifest.json'}")
+
+
+def main():
+  parser = argparse.ArgumentParser(description="ステラソラのデータを整理して出力する")
+  parser.add_argument(
+    "command",
+    nargs="?",
+    default="manifest",
+    choices=["manifest", "achievement", "all"],
+    help="出力するカテゴリ。省略時はmanifest",
+  )
+  args = parser.parse_args()
+
+  input_dir = Path(os.environ.get("INPUT_DIR", "/data/input"))
+  output_dir = Path(os.environ.get("OUTPUT_DIR", "/data/output"))
+  output_dir.mkdir(parents=True, exist_ok=True)
+
+  if not input_dir.is_dir():
+    raise SystemExit(f"入力フォルダがありません: {input_dir}")
+
+  # loaderは1回の実行で1つ作り、各export処理で使い回す
+  loader = DataLoader(input_dir)
+
+  if args.command in ("manifest", "all"):
+    export_manifest(input_dir, output_dir)
+  if args.command in ("achievement", "all"):
+    achievement.export(loader, output_dir)
 
 
 if __name__ == "__main__":
