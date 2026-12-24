@@ -1,7 +1,6 @@
 import argparse
 import os
 from datetime import datetime, timezone
-from pathlib import Path
 
 import orjson
 
@@ -12,11 +11,15 @@ from loader import DataLoader
 def scan_input(input_dir):
   # 入力フォルダ配下のJSONを列挙する（中身はまだ読まない）
   files = []
-  for path in sorted(input_dir.rglob("*.json")):
-    files.append({
-      "path": path.relative_to(input_dir).as_posix(),
-      "size": path.stat().st_size,
-    })
+  for root, dirs, filenames in os.walk(input_dir):
+    dirs.sort()
+    for filename in sorted(filenames):
+      if filename.endswith(".json"):
+        path = os.path.join(root, filename)
+        files.append({
+          "path": os.path.relpath(path, input_dir).replace(os.sep, "/"),
+          "size": os.path.getsize(path),
+        })
   return files
 
 
@@ -28,11 +31,11 @@ def export_manifest(input_dir, output_dir):
     "total_bytes": sum(f["size"] for f in files),
     "files": files,
   }
-  (output_dir / "manifest.json").write_bytes(
-    orjson.dumps(manifest, option=orjson.OPT_INDENT_2)
-  )
+  manifest_path = os.path.join(output_dir, "manifest.json")
+  with open(manifest_path, "wb") as f:
+    f.write(orjson.dumps(manifest, option=orjson.OPT_INDENT_2))
   print(f"JSON {manifest['file_count']} 件 / {manifest['total_bytes']:,} bytes")
-  print(f"manifest: {output_dir / 'manifest.json'}")
+  print(f"manifest: {manifest_path}")
 
 
 def main():
@@ -46,11 +49,11 @@ def main():
   )
   args = parser.parse_args()
 
-  input_dir = Path(os.environ.get("INPUT_DIR", "/data/input"))
-  output_dir = Path(os.environ.get("OUTPUT_DIR", "/data/output"))
-  output_dir.mkdir(parents=True, exist_ok=True)
+  input_dir = os.environ.get("INPUT_DIR", "/data/input")
+  output_dir = os.environ.get("OUTPUT_DIR", "/data/output")
+  os.makedirs(output_dir, exist_ok=True)
 
-  if not input_dir.is_dir():
+  if not os.path.isdir(input_dir):
     raise SystemExit(f"入力フォルダがありません: {input_dir}")
 
   # loaderは1回の実行で1つ作り、各export処理で使い回す

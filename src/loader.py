@@ -1,4 +1,4 @@
-from pathlib import Path
+import os
 
 import orjson
 
@@ -6,7 +6,7 @@ import orjson
 class DataLoader:
   # 入力JSONの読み込みと索引作成を担当する。整形や出力はしない
   def __init__(self, input_dir):
-    self.input_dir = Path(input_dir)
+    self.input_dir = input_dir
     self._cache = {}
     self._index_cache = {}
 
@@ -15,14 +15,15 @@ class DataLoader:
     cache_key = (source, name)
     if cache_key not in self._cache:
       if source == "bin":
-        path = self.input_dir / "bin" / f"{name}.json"
+        path = os.path.join(self.input_dir, "bin", f"{name}.json")
       elif source == "language":
-        path = self.input_dir / "language" / "ja_JP" / f"{name}.json"
+        path = os.path.join(self.input_dir, "language", "ja_JP", f"{name}.json")
       else:
         raise ValueError(f"不明なsourceです: {source}")
-      if not path.is_file():
+      if not os.path.isfile(path):
         raise FileNotFoundError(f"入力ファイルがありません: {path}")
-      self._cache[cache_key] = orjson.loads(path.read_bytes())
+      with open(path, "rb") as f:
+        self._cache[cache_key] = orjson.loads(f.read())
     return self._cache[cache_key]
 
   def bin_table(self, name):

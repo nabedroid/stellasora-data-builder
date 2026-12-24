@@ -1,4 +1,5 @@
 import csv
+import os
 
 import orjson
 
@@ -98,7 +99,7 @@ def write_csv(records, path):
     "reward2_name",
     "reward2_quantity",
   ]
-  with path.open("w", encoding="utf-8-sig", newline="") as f:
+  with open(path, "w", encoding="utf-8-sig", newline="") as f:
     writer = csv.DictWriter(f, fieldnames=fieldnames)
     writer.writeheader()
     for record in records:
@@ -112,9 +113,10 @@ def write_csv(records, path):
 
 def export(loader, output_dir):
   records = build_records(loader)
-  json_path = output_dir / "achievement.json"
-  csv_path = output_dir / "achievement.csv"
-  json_path.write_bytes(orjson.dumps(records, option=orjson.OPT_INDENT_2))
+  json_path = os.path.join(output_dir, "achievement.json")
+  csv_path = os.path.join(output_dir, "achievement.csv")
+  with open(json_path, "wb") as f:
+    f.write(orjson.dumps(records, option=orjson.OPT_INDENT_2))
   write_csv(records, csv_path)
   print(f"Achievement {len(records)} 件")
   print(f"json: {json_path}")
