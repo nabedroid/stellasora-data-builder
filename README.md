@@ -9,6 +9,13 @@ F:\work\
   stellasora-data-builder\ # このプロジェクト
 ```
 
+## プロジェクトの取得
+
+```powershell
+cd F:\work
+git clone https://github.com/nabedroid/stellasora-data-builder.git
+```
+
 ## 入力データの取得
 
 JP フォルダだけを浅く clone する。
