@@ -6,6 +6,7 @@ import orjson
 
 from exports import achievement
 from loader import DataLoader
+from wiki import achievement as wiki_achievement
 
 
 def scan_input(input_dir):
@@ -44,7 +45,7 @@ def main():
     "command",
     nargs="?",
     default="manifest",
-    choices=["manifest", "achievement", "all"],
+    choices=["manifest", "achievement", "wiki-achievement", "all"],
     help="出力するカテゴリ。省略時はmanifest",
   )
   args = parser.parse_args()
@@ -63,6 +64,8 @@ def main():
     export_manifest(input_dir, output_dir)
   if args.command in ("achievement", "all"):
     achievement.export(loader, output_dir)
+  if args.command in ("wiki-achievement", "all"):
+    wiki_achievement.export(output_dir)
 
 
 if __name__ == "__main__":

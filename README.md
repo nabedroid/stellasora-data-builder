@@ -56,6 +56,10 @@ docker compose build
 # Achievementをoutput/achievement.jsonとoutput/achievement.csvに出力
 docker compose run --rm app python src/main.py achievement
 
+# achievement.jsonからWiki実績一覧をoutput/wiki/に出力
+# （フォーマット部分はsrc/wiki/achievement.pyのrender_type_sectionに実装する）
+docker compose run --rm app python src/main.py wiki-achievement
+
 # 全カテゴリを出力
 docker compose run --rm app python src/main.py all
 ```
@@ -73,4 +77,5 @@ docker compose run --rm app
 - `src/main.py` — 入り口。サブコマンドで出力カテゴリを切り替える
 - `src/loader.py` — 入力JSONの読み込み・キャッシュ・索引作成
 - `src/exports/` — カテゴリ別の出力処理
+- `src/wiki/` — 整形済みJSONからWiki向けテキストを作る処理
 - `output/` — 生成物。Git 管理しない
