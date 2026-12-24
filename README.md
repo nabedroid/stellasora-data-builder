@@ -4,6 +4,7 @@ Hiro420/StellaSoraData の JP データを読み取り、整理して出力す�
 入力データは兄弟フォルダに置き、Docker へ読み取り専用でマウントする。
 
 任意の作業フォルダ（ワークスペース）の直下に、2つのリポジトリを並べる。
+操作は基本的にプロジェクトルート（stellasora-data-builder）を基準にする。
 
 ```text
 workspace/
@@ -13,46 +14,43 @@ workspace/
 
 ## プロジェクトの取得
 
-ワークスペースで実行する。
+初回だけワークスペースで実行し、その後はプロジェクトルートへ移動する。
 
 ```powershell
 git clone https://github.com/nabedroid/stellasora-data-builder.git
+cd stellasora-data-builder
 ```
 
 ## 入力データの取得
 
-同じワークスペースで、JP フォルダだけを浅く clone する。
+プロジェクトルートから、JP フォルダだけを浅く clone する。
 
 ```powershell
-git clone --depth 1 --filter=blob:none --sparse https://github.com/Hiro420/StellaSoraData.git
-cd StellaSoraData
-git sparse-checkout set JP
-cd ..
+git clone --depth 1 --filter=blob:none --sparse https://github.com/Hiro420/StellaSoraData.git ../StellaSoraData
+git -C ../StellaSoraData sparse-checkout set JP
 ```
 
 ## 入力データの更新
 
-ワークスペースで pull するだけ。プロジェクト側の変更は不要。
+プロジェクトルートから pull するだけ。プロジェクト側の変更は不要。
 初回 clone 時点より後の履歴が手元に積み上がっていくが、sparse-checkout と partial clone の設定は保持されるので、JP 以外が展開・ダウンロードされることはない。
 
 ```powershell
-cd StellaSoraData
-git pull
-cd ..
+git -C ../StellaSoraData pull
 ```
 
 ## ビルド
 
-初回と requirements.txt を変えたときだけ実行する。src/ はマウントしているので、コードの編集だけなら再ビルドは不要。
+プロジェクトルートで実行する。
+初回と requirements.txt を変えたときだけ必要。src/ はマウントしているので、コードの編集だけなら再ビルドは不要。
 
 ```powershell
-cd stellasora-data-builder
 docker compose build
 ```
 
 ## 実行
 
-プロジェクトルート（stellasora-data-builder）で実行する。
+プロジェクトルートで実行する。
 入力配下の JSON を列挙し、output/manifest.json に件数・合計サイズ・一覧を出す。
 まずこれでマウントが正しく通っているか確認できる。
 
