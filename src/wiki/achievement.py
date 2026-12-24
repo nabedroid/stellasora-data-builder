@@ -18,24 +18,18 @@ def load_records(output_dir):
 
 
 def group_by_type(records):
-  # タブ（type_id）ごとに分け、条件グループ→目標数値→IDの順に並べる
+  # タブ（type_id）ごとに分け、ID順に並べる
   grouped = {}
   for record in records:
     grouped.setdefault(record["type_id"], []).append(record)
   for type_records in grouped.values():
-    type_records.sort(
-      key=lambda record: (
-        record["complete_cond"],
-        record["aim_num_show"],
-        record["id"],
-      )
-    )
+    type_records.sort(key=lambda record: record["id"])
   return grouped
 
 
 def render_type_section(type_id, type_name, records):
   # TODO: ここにWiki実績一覧のフォーマット（PukiWiki記法）を実装する
-  # recordsは1タブ分の実績で、complete_cond→aim_num_show→id順に並んでいる
+  # recordsは1タブ分の実績で、id順に並んでいる
   # 戻り値はそのタブ分のセクション文字列（末尾の改行は任意）
   return f"// TODO: type-{type_id} {type_name}（{len(records)}件）\n"
 
