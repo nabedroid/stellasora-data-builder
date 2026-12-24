@@ -28,10 +28,15 @@ def group_by_type(records):
 
 
 def render_type_section(type_id, type_name, records):
-  # TODO: ここにWiki実績一覧のフォーマット（PukiWiki記法）を実装する
-  # recordsは1タブ分の実績で、id順に並んでいる
-  # 戻り値はそのタブ分のセクション文字列（末尾の改行は任意）
-  return f"// TODO: type-{type_id} {type_name}（{len(records)}件）\n"
+  section = []
+  for record in records:
+    section.append(",".join([
+      record["title"],
+      record["description"],
+      f'{record["rewards"][0]["display_name"]} {record["rewards"][0]["quantity"]}',
+      f'{record["rewards"][1]["display_name"]} {record["rewards"][1]["quantity"]}' if len(record["rewards"]) > 1 else "",
+    ]))
+  return "\n".join(section)
 
 
 def export(output_dir):
@@ -39,7 +44,7 @@ def export(output_dir):
   grouped = group_by_type(records)
 
   wiki_dir = os.path.join(output_dir, "wiki")
-  type_dir = os.path.join(wiki_dir, "achievement")
+  type_dir = os.path.join(wiki_dir, "実績")
   os.makedirs(type_dir, exist_ok=True)
 
   sections = []
@@ -51,7 +56,7 @@ def export(output_dir):
       section += "\n"
     sections.append(section)
 
-    type_path = os.path.join(type_dir, f"type-{type_id}.txt")
+    type_path = os.path.join(type_dir, f"{type_name}.txt")
     with open(type_path, "w", encoding="utf-8", newline="\n") as f:
       f.write(section)
     print(f"type-{type_id} {type_name}: {len(type_records)} 件 -> {type_path}")
