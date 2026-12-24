@@ -32,10 +32,13 @@ cd ..
 
 ## 入力データの更新
 
-StellaSoraData 側で pull するだけ。プロジェクト側の変更は不要。
+ワークスペースで pull するだけ。プロジェクト側の変更は不要。
+初回 clone 時点より後の履歴が手元に積み上がっていくが、sparse-checkout と partial clone の設定は保持されるので、JP 以外が展開・ダウンロードされることはない。
 
 ```powershell
-git -C StellaSoraData pull --depth=1 --ff-only
+cd StellaSoraData
+git pull
+cd ..
 ```
 
 ## ビルド
