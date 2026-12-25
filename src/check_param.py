@@ -54,6 +54,7 @@ def main():
   input_dir = os.environ.get("INPUT_DIR", "/data/input")
   loader = DataLoader(input_dir)
   table = loader.bin_table(args.table)
+  texts = loader.language_table(args.table)
 
   counts = Counter()
   examples = {}
@@ -62,12 +63,22 @@ def main():
   ng_examples = defaultdict(list)
   branches = defaultdict(Counter)
   total = 0
+  skipped = 0
   for record in table.values():
+    # ローカライズ本文で使われているParamだけを対象にする
+    used = set()
+    for text_field in ("BriefDesc", "Desc"):
+      key = record.get(text_field)
+      if isinstance(key, str):
+        used.update(re.findall(r"&(Param\d+)&", texts.get(key, "")))
     for field, value in record.items():
       # Param1、Param2、…だけを対象にする
       if not re.fullmatch(r"Param\d+", field):
         continue
       if not isinstance(value, str):
+        continue
+      if used and field not in used:
+        skipped += 1
         continue
       total += 1
       parts = value.split(",")
@@ -108,7 +119,7 @@ def main():
     for ng in ng_examples[pattern]:
       print(f"\tNG例: {ng}")
 
-  print(f"# 全{total}件、{len(counts)}種類")
+  print(f"# 全{total}件、{len(counts)}種類、本文で未使用のため除外: {skipped}件")
 
 
 if __name__ == "__main__":
