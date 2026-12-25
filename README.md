@@ -63,6 +63,12 @@ docker compose run --rm app python src/main.py wiki-achievement
 docker compose run --rm app python src/main.py all
 ```
 
+CharacterArchiveVoice の各レコードから、VoDirectory 経由で BubbleData のセリフを引けるか検証するスクリプトもある。ファイルには出力せず、画面にだけ出す。`--character-id` で1キャラ分に絞れる。
+
+```powershell
+docker compose run --rm app python src/check_voice.py --character-id 103
+```
+
 引数を省略した場合は、入力配下の JSON を列挙して output/manifest.json に件数・合計サイズ・一覧を出す。まずこれでマウントが正しく通っているか確認できる。
 
 ```powershell

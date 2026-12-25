@@ -11,13 +11,15 @@ class DataLoader:
     self._index_cache = {}
 
   def load_table(self, name, source="bin"):
-    # sourceはbinかlanguage。同名ファイルがあるため場所と名前の組でキャッシュする
+    # sourceはbinかlanguageかbubble。同名ファイルがあるため場所と名前の組でキャッシュする
     cache_key = (source, name)
     if cache_key not in self._cache:
       if source == "bin":
         path = os.path.join(self.input_dir, "bin", f"{name}.json")
       elif source == "language":
         path = os.path.join(self.input_dir, "language", "ja_JP", f"{name}.json")
+      elif source == "bubble":
+        path = os.path.join(self.input_dir, "bubble", "_jp", f"{name}.json")
       else:
         raise ValueError(f"不明なsourceです: {source}")
       if not os.path.isfile(path):
@@ -31,6 +33,9 @@ class DataLoader:
 
   def language_table(self, name):
     return self.load_table(name, source="language")
+
+  def bubble_table(self, name):
+    return self.load_table(name, source="bubble")
 
   def bin_index(self, name, key="Id"):
     # 主キーで引ける辞書を作る。レコード自体はコピーしない
