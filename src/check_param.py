@@ -12,7 +12,8 @@ def resolve_raw(loader, parts, level):
     # 変則形式: HitDamage,DamageNum,{ID} または HitDamage,DamageNum,{ID},10K
     table = loader.bin_table("HitDamage")
     record = table[str(int(parts[2]))]
-    return record[parts[1]], 0
+    # DamageNumはSkillPercentAmend[スキルレベル-1]が実体。ここでは先頭を出す
+    return record["SkillPercentAmend"][0], 0
 
   table_name, level_kind, ref_id, field = parts[0], parts[1], int(parts[2]), parts[3]
   table = loader.bin_table(
@@ -59,6 +60,7 @@ def main():
   results = defaultdict(Counter)
   samples = {}
   ng_examples = defaultdict(list)
+  branches = defaultdict(Counter)
   total = 0
   for record in table.values():
     for field, value in record.items():
@@ -74,6 +76,7 @@ def main():
         "{ID}" if index == 2 else part for index, part in enumerate(parts)
       )
       counts[pattern] += 1
+      branches[pattern][record.get("BranchType")] += 1
       examples.setdefault(pattern, (record.get("Id"), field, value))
       try:
         raw, offset = resolve_raw(loader, parts, args.level)
@@ -98,7 +101,8 @@ def main():
       if key.startswith("offset")
     }
     print(
-      f"{count}\t{pattern}\t引けた: {ok}/{count}\t{offsets}\t{samples[pattern]}"
+      f"{count}\t{pattern}\t引けた: {ok}/{count}\t"
+      f"BranchType: {dict(branches[pattern])}\t{offsets}\t{samples[pattern]}"
     )
     print(f"\t例: {record_id} {field} = {value}")
     for ng in ng_examples[pattern]:
