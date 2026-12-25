@@ -1,19 +1,44 @@
 import argparse
 import os
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 
 from loader import DataLoader
 
 
+def resolve_raw(loader, parts, level):
+  # Param文字列から参照先レコードの生の値を引く。書式変換はしない
+  if parts[0] == "HitDamage":
+    # 変則形式: HitDamage,DamageNum,{ID} または HitDamage,DamageNum,{ID},10K
+    table = loader.bin_table("HitDamage")
+    record = table[str(int(parts[2]))]
+    return record[parts[1]]
+
+  table_name, level_kind, ref_id, field = parts[0], parts[1], int(parts[2]), parts[3]
+  if level_kind == "LevelUp":
+    # 参照IDにレベル×10を足したValueレコードを引く
+    if not table_name.endswith("Value"):
+      table_name = f"{table_name}Value"
+    ref_id += level * 10
+  table = loader.bin_table(table_name)
+  record = table[str(ref_id)]
+  return record[field]
+
+
 def main():
   parser = argparse.ArgumentParser(
-    description="Param文字列の形式を種類ごとに集計する"
+    description="Param文字列の形式を種類ごとに集計し、参照先が引けるか検証する"
   )
   parser.add_argument(
     "--table",
     default="Potential",
     help="対象のbinテーブル名。省略時はPotential",
+  )
+  parser.add_argument(
+    "--level",
+    type=int,
+    default=1,
+    help="LevelUp形式を引くレベル。省略時は1",
   )
   args = parser.parse_args()
 
@@ -23,6 +48,8 @@ def main():
 
   counts = Counter()
   examples = {}
+  results = defaultdict(Counter)
+  samples = {}
   total = 0
   for record in table.values():
     for field, value in record.items():
@@ -39,10 +66,20 @@ def main():
       )
       counts[pattern] += 1
       examples.setdefault(pattern, (record.get("Id"), field, value))
+      try:
+        raw = resolve_raw(loader, parts, args.level)
+      except Exception as error:
+        results[pattern]["ng"] += 1
+        samples.setdefault(pattern, f"NG: {type(error).__name__}: {error}")
+      else:
+        results[pattern]["ok"] += 1
+        samples.setdefault(pattern, f"生の値: {raw!r}")
 
   for pattern, count in counts.most_common():
     record_id, field, value = examples[pattern]
-    print(f"{count}\t{pattern}\t例: {record_id} {field} = {value}")
+    ok = results[pattern]["ok"]
+    print(f"{count}\t{pattern}\t引けた: {ok}/{count}\t{samples[pattern]}")
+    print(f"\t例: {record_id} {field} = {value}")
 
   print(f"# 全{total}件、{len(counts)}種類")
 
