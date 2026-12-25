@@ -12,17 +12,25 @@ def resolve_raw(loader, parts, level):
     # 変則形式: HitDamage,DamageNum,{ID} または HitDamage,DamageNum,{ID},10K
     table = loader.bin_table("HitDamage")
     record = table[str(int(parts[2]))]
-    return record[parts[1]]
+    return record[parts[1]], 0
 
   table_name, level_kind, ref_id, field = parts[0], parts[1], int(parts[2]), parts[3]
+  table = loader.bin_table(
+    f"{table_name}Value"
+    if level_kind == "LevelUp" and not table_name.endswith("Value")
+    else table_name
+  )
   if level_kind == "LevelUp":
-    # 参照IDにレベル×10を足したValueレコードを引く
-    if not table_name.endswith("Value"):
-      table_name = f"{table_name}Value"
-    ref_id += level * 10
-  table = loader.bin_table(table_name)
+    # 参照IDにレベル×10を足したValueレコードが本命。
+    # ただし参照ID自体がValueレコードを指している例がありそうなので、
+    # (レベル-1)×10を足したものも候補にする
+    for offset in (level * 10, (level - 1) * 10):
+      record = table.get(str(ref_id + offset))
+      if record is not None and field in record:
+        return record[field], offset
+    raise KeyError(str(ref_id + level * 10))
   record = table[str(ref_id)]
-  return record[field]
+  return record[field], 0
 
 
 def main():
@@ -68,7 +76,8 @@ def main():
       counts[pattern] += 1
       examples.setdefault(pattern, (record.get("Id"), field, value))
       try:
-        raw = resolve_raw(loader, parts, args.level)
+        raw, offset = resolve_raw(loader, parts, args.level)
+        results[pattern][f"offset{offset}"] += 1
       except Exception as error:
         results[pattern]["ng"] += 1
         samples.setdefault(pattern, f"NG: {type(error).__name__}: {error}")
@@ -83,7 +92,14 @@ def main():
   for pattern, count in counts.most_common():
     record_id, field, value = examples[pattern]
     ok = results[pattern]["ok"]
-    print(f"{count}\t{pattern}\t引けた: {ok}/{count}\t{samples[pattern]}")
+    offsets = {
+      key: value
+      for key, value in results[pattern].items()
+      if key.startswith("offset")
+    }
+    print(
+      f"{count}\t{pattern}\t引けた: {ok}/{count}\t{offsets}\t{samples[pattern]}"
+    )
     print(f"\t例: {record_id} {field} = {value}")
     for ng in ng_examples[pattern]:
       print(f"\tNG例: {ng}")
