@@ -50,6 +50,7 @@ def main():
   examples = {}
   results = defaultdict(Counter)
   samples = {}
+  ng_examples = defaultdict(list)
   total = 0
   for record in table.values():
     for field, value in record.items():
@@ -71,6 +72,10 @@ def main():
       except Exception as error:
         results[pattern]["ng"] += 1
         samples.setdefault(pattern, f"NG: {type(error).__name__}: {error}")
+        if len(ng_examples[pattern]) < 5:
+          ng_examples[pattern].append(
+            f"{record.get('Id')} {field} = {value} ({error})"
+          )
       else:
         results[pattern]["ok"] += 1
         samples.setdefault(pattern, f"生の値: {raw!r}")
@@ -80,6 +85,8 @@ def main():
     ok = results[pattern]["ok"]
     print(f"{count}\t{pattern}\t引けた: {ok}/{count}\t{samples[pattern]}")
     print(f"\t例: {record_id} {field} = {value}")
+    for ng in ng_examples[pattern]:
+      print(f"\tNG例: {ng}")
 
   print(f"# 全{total}件、{len(counts)}種類")
 
