@@ -66,10 +66,12 @@ def main():
   skipped = 0
   for record in table.values():
     # ローカライズ本文で使われているParamだけを対象にする
-    used = set()
+    used = None
     for text_field in ("BriefDesc", "Desc"):
       key = record.get(text_field)
       if isinstance(key, str):
+        if used is None:
+          used = set()
         used.update(re.findall(r"&(Param\d+)&", texts.get(key, "")))
     for field, value in record.items():
       # Param1、Param2、…だけを対象にする
@@ -77,7 +79,7 @@ def main():
         continue
       if not isinstance(value, str):
         continue
-      if used and field not in used:
+      if used is not None and field not in used:
         skipped += 1
         continue
       total += 1
