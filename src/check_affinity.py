@@ -1,28 +1,35 @@
 import argparse
 import os
-from collections import defaultdict
 
 from loader import DataLoader
 
 
-# EffectIdがどのテーブルに実体を持つか分からないため、候補を順に探す
-CANDIDATE_TABLES = (
-  "Effect",
-  "EffectValue",
-  "Buff",
-  "BuffValue",
-  "OnceAdditionalAttribute",
-  "OnceAdditionalAttributeValue",
-  "ScriptParameter",
-  "ScriptParameterValue",
-  "Shield",
-  "ShieldValue",
-)
+def resolve_effect(loader, effect_id, enum_index):
+  # EffectValueのEffectTypeFirstSubtypeをEnumDescとUIText経由で文字列化する
+  table = loader.bin_table("EffectValue")
+  record = table.get(str(effect_id))
+  if record is None:
+    return f"{effect_id}(EffectValueに無し)"
+  subtype = record.get("EffectTypeFirstSubtype")
+  name = None
+  for enum_name in ("EAT", "PAT"):
+    key = enum_index.get((enum_name, subtype))
+    if key is not None:
+      ui = loader.bin_table("UIText").get(key)
+      if ui is not None:
+        name = loader.language_table("UIText").get(ui.get("Text"))
+      break
+  params = {
+    field: value
+    for field, value in record.items()
+    if field.startswith("EffectTypeParam")
+  }
+  return f"{name or subtype} {params}"
 
 
 def main():
   parser = argparse.ArgumentParser(
-    description="AffinityLevelが参照するEffectの実体を確認する"
+    description="AffinityLevelのEffectをローカライズして確認する"
   )
   parser.add_argument(
     "--template-id",
@@ -35,36 +42,24 @@ def main():
   loader = DataLoader(input_dir)
   affinity = loader.bin_table("AffinityLevel")
 
-  # EffectIdごとに、どのテンプレートの何レベルで使われているかを集める
-  usage = defaultdict(list)
-  for record in affinity.values():
+  # EnumDescは(EnumName, Value)で引く
+  enum_index = {}
+  for record in loader.bin_table("EnumDesc").values():
+    if "Value" in record:
+      enum_index[(record.get("EnumName"), record["Value"])] = record.get("Key")
+
+  records = sorted(
+    affinity.values(),
+    key=lambda record: (record.get("TemplateId"), record.get("Id")),
+  )
+  for record in records:
     if args.template_id is not None and record.get("TemplateId") != args.template_id:
       continue
-    for effect_id in record.get("Effect", []):
-      usage[effect_id].append(
-        (record.get("TemplateId"), record.get("AffinityLevel"))
-      )
-
-  tables = {}
-  for name in CANDIDATE_TABLES:
-    try:
-      tables[name] = loader.bin_table(name)
-    except FileNotFoundError:
-      print(f"# テーブルがありません: {name}")
-
-  for effect_id in sorted(usage):
-    uses = sorted(usage[effect_id], key=lambda item: (item[0], item[1] or 0))
-    print(f"{effect_id}\t使用: {uses}")
-    found = False
-    for name, table in tables.items():
-      record = table.get(str(effect_id))
-      if record is not None:
-        found = True
-        print(f"\t{name}: {record}")
-    if not found:
-      print("\t候補テーブルに実体がありません")
-
-  print(f"# EffectIdは全{len(usage)}種類")
+    effects = [
+      resolve_effect(loader, effect_id, enum_index)
+      for effect_id in record.get("Effect", [])
+    ]
+    print("\t".join([str(record.get("Id"))] + effects))
 
 
 if __name__ == "__main__":
