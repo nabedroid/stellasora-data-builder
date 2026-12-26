@@ -24,7 +24,15 @@ def convert_text(text):
     return ""
   text = text.replace("\u000b", "&br;")
   text = text.replace("\r\n", "&br;").replace("\n", "&br;")
-  text = re.sub(r"##([^#]+)#\d+#", r"&tooltip(\1,color=#6a90e7);", text)
+  def tooltip(match):
+    term = match.group(1)
+    icons = {"水": "Water", "火": "Fire", "地": "Earth", "風": "Wind", "光": "Light", "闇": "Dark"}
+    element = term[0] if term.endswith("属性の印") or "属性の印：" in term else None
+    icon = ""
+    if element in icons:
+      icon = f"&ref(img/Icon_ElementTag_{icons[element]}1_small.png,zoom,nolink,18x18);"
+    return f"&tooltip({term},color=#6a90e7);{icon}"
+  text = re.sub(r"##([^#]+)#\d+#", tooltip, text)
   # ゲーム側の色タグをWikiの&colorに変換し、範囲はそのまま保つ
   text = re.sub(r"<color=(#[0-9a-fA-F]+)>", r"&color(\1){", text).replace("</color>", "};")
   text = re.sub(r'<sprite name="[^"]*">', "", text)
