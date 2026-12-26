@@ -31,7 +31,7 @@ def main():
           continue
         info = resolver.param_info(record[field])
         counts[info["axis"]] += 1
-        if info["axis"] not in KNOWN_AXES:
+        if info["axis"] not in KNOWN_AXES or (info["axis"] == "fixed" and len(info["values"]) > 1):
           suspicious.append((table_name, record["Id"], field, info["axis"], len(info["values"]), record[field]))
 
   for axis, count in counts.most_common():
