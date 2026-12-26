@@ -180,38 +180,107 @@ def render_skills(data, style):
   return lines
 
 
+ADVANCE_IMAGES = {
+  2007: ("怪奇ノ霊_帽子.gif", "怪奇ノ霊"),
+  2009: ("癒悦ノ光_灯.gif", "癒悦ノ光"),
+  2008: ("空壺ノ王_恵み.gif", "空壺ノ王"),
+}
+SKILL_IMAGES = {
+  3200: ("音楽カセット.gif", "音楽カセット"),
+  3201: ("弾幕カセット.gif", "弾幕カセット"),
+  3202: ("格闘カセット.gif", "格闘カセット"),
+}
+BOSS_IMAGES = {
+  20013: "罪なる紅花", 21013: "罪花の精魂",
+  20003: "森の精霊の牙", 21003: "森霊の精魂",
+  20023: "巨神兵のコア", 21023: "巨神兵の精魂",
+  20043: "激怒美人", 21043: "風流の精魂",
+  20053: "翠煌羽の髪飾り", 21053: "翠刃の精魂",
+  20063: "蒼海の宝木", 21063: "蒼海の精魂",
+}
+
+
+def material_ids(records):
+  ids = []
+  for record in records:
+    for material in record["materials"]:
+      if material["id"] not in ids:
+        ids.append(material["id"])
+  return ids
+
+
+def find_image(ids, images, suffix=""):
+  for material_id in ids:
+    key = material_id // 10
+    if key in images:
+      filename, name = images[key]
+      return f"&ref(img/{filename},zoom,nolink,60x60,{name}{suffix});", name
+  return "", ""
+
+
+def material_table(title, records, label, columns):
+  # columnsは(見出し画像, 見出し名, 素材ID)の並び。素材IDがNoneならドーラ
+  lines = [f"#accordion({title},**,close){{{{"]
+  lines.append("|" + "|".join([">"] * len(columns) + ["CENTER:60"]) + "|c")
+  header = "|".join(f"~{image}" for image, _, _ in columns)
+  lines.append(f"|BGCOLOR(#f9f9f7):~&color(#264379){{{label}}};|{header}|h")
+  names = "|".join(f"~{name}" for _, name, _ in columns)
+  lines.append(f"|~|{names}|h")
+  totals = [0] * len(columns)
+  for record in records:
+    if record.get("from_level") == record.get("to_level"):
+      continue
+    quantities = {material["id"]: material["qty"] or 0 for material in record["materials"]}
+    if "level" in record:
+      row_label = f"{record['level'] - 1}→{record['level']}"
+    else:
+      row_label = f"{record['from_level']}→{record['to_level']}"
+    cells = []
+    for index, (_, _, material_id) in enumerate(columns):
+      qty = record.get("gold") or 0 if material_id is None else quantities.get(material_id, 0)
+      totals[index] += qty
+      cells.append(str(qty) if qty else "")
+    lines.append(f"|BGCOLOR(#f9f9f7):~&color(#264379){{{row_label}}};|" + "|".join(cells) + "|")
+  lines.append("|BGCOLOR(#f9f9f7):~&color(#264379){合計};|" + "|".join(str(total) for total in totals) + "|")
+  lines.append("}}")
+  return lines
+
+
 def render_materials(data):
-  lines = ["*育成素材 [#material]"]
-  for title, records, label in (
-    ("昇格に必要な素材数", data.get("advance") or [], "ランク"),
-    ("スキルアップに必要な素材数", data.get("skill_upgrade") or [], "レベル"),
-  ):
-    material_ids = []
-    for record in records:
-      for material in record["materials"]:
-        if material["id"] not in material_ids:
-          material_ids.append(material["id"])
-    lines += ["", f"#accordion({title},**,close){{{{"]
-    header = "|".join([""] + [str(material_id) for material_id in material_ids] + ["ドーラ"])
-    lines.append(f"|~{label}|{header}|h")
-    totals = {material_id: 0 for material_id in material_ids}
-    total_gold = 0
-    for record in records:
-      if record.get("from_level") == record.get("to_level"):
-        continue
-      quantities = {material["id"]: material["qty"] for material in record["materials"]}
-      for material_id, qty in quantities.items():
-        totals[material_id] += qty or 0
-      total_gold += record.get("gold") or 0
-      if "level" in record:
-        row_label = f"{record['level'] - 1}→{record['level']}"
-      else:
-        row_label = f"{record['from_level']}→{record['to_level']}"
-      row = "|".join(str(quantities.get(material_id, "")) for material_id in material_ids)
-      lines.append(f"|{row_label}|{row}|{record.get('gold') or ''}|")
-    total_row = "|".join(str(totals[material_id]) for material_id in material_ids)
-    lines.append(f"|合計|{total_row}|{total_gold}|")
-    lines.append("}}")
+  advance = data.get("advance") or []
+  skill_upgrade = data.get("skill_upgrade") or []
+  advance_ids = material_ids(advance)
+  skill_ids = material_ids(skill_upgrade)
+  advance_image, advance_name = find_image(advance_ids, ADVANCE_IMAGES, "_巡遊者素材")
+  skill_image, skill_name = find_image(skill_ids, SKILL_IMAGES)
+  boss_id = next((material_id for material_id in skill_ids if material_id in BOSS_IMAGES), None)
+  boss_name = BOSS_IMAGES.get(boss_id, "")
+  boss_image = f"&ref(img/item_{boss_id}.png,zoom,nolink,60x60,{boss_name});" if boss_id else ""
+  lines = [
+    "*育成素材 [#material]", "",
+    "|CENTER:100|CENTER:100|CENTER:100|c",
+    "|~昇格素材|~スキル素材|~首領素材|h",
+    f"|{advance_image}|{skill_image}|{boss_image}|",
+    f"|{cell(advance_name)}|{cell(skill_name)}|{cell(boss_name)}|",
+    "",
+  ]
+  advance_base = next((material_id // 10 * 10 for material_id in advance_ids if material_id // 10 in ADVANCE_IMAGES), 0)
+  lines += material_table("昇格に必要な素材数", advance, "ランク", [
+    ("&ref(img/item_82001.png,zoom,nolink,48x48,新米巡遊者昇格箱);", "初級素材", advance_base + 1),
+    ("&ref(img/item_82002.png,zoom,nolink,48x48,厳選巡遊者昇格箱);", "中級素材", advance_base + 2),
+    ("&ref(img/item_82003.png,zoom,nolink,48x48,豪華巡遊者昇格箱);", "上級素材", advance_base + 3),
+    ("&ref(img/item_1.png,zoom,nolink,48x48,ドーラ);", "ドーラ", None),
+  ])
+  lines.append("")
+  skill_base = next((material_id // 10 * 10 for material_id in skill_ids if material_id // 10 in SKILL_IMAGES), 0)
+  lines += material_table("スキルアップに必要な素材数", skill_upgrade, "レベル", [
+    ("&ref(img/item_82007.png,zoom,nolink,48x48,新米スキルカセット箱);", "初級素材", skill_base + 1),
+    ("&ref(img/item_82008.png,zoom,nolink,48x48,厳選スキルカセット箱);", "中級素材", skill_base + 2),
+    ("&ref(img/item_82009.png,zoom,nolink,48x48,豪華スキルカセット箱);", "上級素材", skill_base + 3),
+    ("&ref(img/btn_icon_system_WeekBoss.png,zoom,nolink,60x60,週ボスアイコン);", "首領素材", boss_id),
+    ("&ref(img/item_32000.png,zoom,nolink,48x48,テクニックの駒);", "テクニックの駒", 32000),
+    ("&ref(img/item_1.png,zoom,nolink,48x48,ドーラ);", "ドーラ", None),
+  ])
   return lines
 
 
