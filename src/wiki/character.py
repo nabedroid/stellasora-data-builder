@@ -7,11 +7,16 @@ import re
 # switchプラグイン形式へ移行する際も本文の組み立ては変えない。
 
 SKILL_SECTIONS = (
-  ("normal", "通常攻撃", "skill1", "#4f658b"),
-  ("skill", "主力スキル", "skill2", "#4859af"),
-  ("assist_skill", "支援スキル", "skill3", "#4859af"),
-  ("ultimate", "必殺技", "skill4", "#c2459f"),
+  ("normal", "通常攻撃", "skill1", "#4f658b", "Normal"),
+  ("skill", "主力スキル", "skill2", "#4859af", "Skill_Main"),
+  ("assist_skill", "支援スキル", "skill3", "#4859af", "Skill_Support"),
+  ("ultimate", "必殺技", "skill4", "#c2459f", "Ultra"),
 )
+
+ELEMENT_COLORS = {
+  "水": "#51c3ed", "火": "#e65832", "地": "#a56235",
+  "風": "#91ba39", "光": "#eea74f", "闇": "#bd67b2",
+}
 
 
 def convert_text(text):
@@ -91,7 +96,7 @@ def render_basic(data):
 
 def render_skills(data, style):
   lines = ["*スキル [#skill]"]
-  for index, (slot, title, group, color) in enumerate(SKILL_SECTIONS, start=1):
+  for index, (slot, title, group, color, image_name) in enumerate(SKILL_SECTIONS, start=1):
     skill = data["skills"].get(slot)
     if not skill or skill.get("missing"):
       continue
@@ -100,7 +105,7 @@ def render_skills(data, style):
       lines.append(f"&switch(range,group={group},start=10){{1:13:1}};")
     lines += [
       "|CENTER:70|CENTER:670|c",
-      f"|画像|BGCOLOR({color}):CENTER:~&color(#ffffff){{''{skill.get('name') or title}（スキル{index}）''}};|",
+      f"|BGCOLOR({ELEMENT_COLORS.get(data['basic'].get('element'), '')}):&ref(img/{data['basic']['id']}01_{image_name}.png,zoom,nolink,60x0);|BGCOLOR({color}):CENTER:~&color(#ffffff){{''{skill.get('name') or title}（スキル{index}）''}};|",
     ]
     brief = fill_text(skill.get("brief"), skill["params"], style, group)
     cooldown = skill.get("cooldown_sec")
