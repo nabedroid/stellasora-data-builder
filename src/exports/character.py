@@ -174,6 +174,8 @@ def export(loader, output_dir):
       "plot": collect_plot(resolver, plot.get(character_id, [])),
       "anecdote": collect_anecdote(resolver, anecdote.get(character_id, [])),
       "status": collect_status(status.get(int(record["AttributeId"]), []) if str(record.get("AttributeId", "")).isdigit() else []),
+      # 現状は162だけTemplateId 3だが、今後は分からない
+      "affinity_template_id": 3 if character_id == 162 else 2,
       "affinity_templates": affinity,
     }
     path = os.path.join(out_dir, f"{character_id}.json")
