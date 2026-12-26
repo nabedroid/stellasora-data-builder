@@ -230,6 +230,8 @@ def material_table(title, records, label, columns):
   for record in records:
     if "from_level" in record and record["from_level"] == record["to_level"]:
       continue
+    if not record["materials"] and not record.get("gold"):
+      continue
     quantities = {material["id"]: material["qty"] or 0 for material in record["materials"]}
     if "level" in record:
       row_label = f"{record['level'] - 1}→{record['level']}"
