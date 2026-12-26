@@ -32,13 +32,13 @@ def main():
         info = resolver.param_info(record[field])
         counts[info["axis"]] += 1
         if info["axis"] not in KNOWN_AXES:
-          suspicious.append((table_name, record["Id"], field, info["axis"], record[field]))
+          suspicious.append((table_name, record["Id"], field, info["axis"], len(info["values"]), record[field]))
 
   for axis, count in counts.most_common():
     print(axis, count)
   print(f"怪しいaxis: {len(suspicious)}件")
-  for table_name, record_id, field, axis, source in suspicious[:50]:
-    print(table_name, record_id, field, axis, source)
+  for table_name, record_id, field, axis, length, source in suspicious[:50]:
+    print(table_name, record_id, field, axis, length, source)
 
 
 if __name__ == "__main__":
