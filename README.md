@@ -84,3 +84,4 @@ docker compose run --rm app
 - `src/exports/` — カテゴリ別の出力処理
 - `src/wiki/` — 整形済みJSONからWiki向けテキストを作る処理
 - `output/` — 生成物。Git 管理しない
+- `docs/data-notes.md` — 集約JSONのキーと元項目の意味
