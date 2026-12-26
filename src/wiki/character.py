@@ -380,7 +380,7 @@ def render_voice(data):
     for item in data.get("voice") or []:
       if item.get("type") != voice_type:
         continue
-      text = " ".join(item.get("lines") or []).replace("==RT==", "")
+      text = "&br;".join(item.get("lines") or []).replace("==RT==", "")
       lines.append(f"|{cell(item.get('title') or '')}|{cell(convert_text(text))}|")
   lines.append("#endregion")
   return lines
