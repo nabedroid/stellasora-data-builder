@@ -228,7 +228,7 @@ def material_table(title, records, label, columns):
   lines.append(f"|~|{names}|h")
   totals = [0] * len(columns)
   for record in records:
-    if record.get("from_level") == record.get("to_level"):
+    if "from_level" in record and record["from_level"] == record["to_level"]:
       continue
     quantities = {material["id"]: material["qty"] or 0 for material in record["materials"]}
     if "level" in record:
