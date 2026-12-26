@@ -227,8 +227,8 @@ def collect_skill_upgrade(resolver, records):
   for index, record in enumerate(sorted(records, key=lambda item: item["Id"])):
     result.append({
       "id": record["Id"],
-      "from_level": index + 1,
-      "to_level": index + 2 if index else 1,
+      "from_level": index,
+      "to_level": index + 1,
       "advance_num": record.get("AdvanceNum"),
       "gold": record.get("GoldQty"),
       "materials": materials(resolver, record),
