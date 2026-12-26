@@ -196,13 +196,13 @@ def potential_rows(items, style, group, color):
 def render_potentials(data, style):
   lines = ["*素質 [#potential]"]
   potentials = data["potentials"]
-  for title, core_slot, sub_slot, group in (
-    ("主力", "master_core", "master_sub", "potential_atk"),
-    ("支援", "assist_core", "assist_sub", "potential_sup"),
+  for title, core_slot, sub_slot, group, skill_group in (
+    ("主力", "master_core", "master_sub", "potential_atk", "skill2"),
+    ("支援", "assist_core", "assist_sub", "potential_sup", "skill3"),
   ):
     lines += ["", f"**{title} [#{group}]", "|CENTER:80|CENTER:100|LEFT:500|c",
               "|>|>|BGCOLOR(#264379):CENTER:~&color(#f9f8fa){''コア素質''};|"]
-    lines += potential_rows(potentials.get(core_slot, []), style, group, "#0cbcc3")
+    lines += potential_rows(potentials.get(core_slot, []), style, skill_group, "#0cbcc3")
     if style == "switch":
       lines.append(f"&switch(range,group={group},start=6){{1:9:1}};")
     lines += ["|CENTER:80|CENTER:100|LEFT:500|c",
