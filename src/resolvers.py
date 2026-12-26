@@ -100,7 +100,7 @@ class Resolver:
 
   def param_info(self, value):
     # 値配列と一緒に、依存軸の手がかりを保持する
-    # axisの値は予想であり検討事項。levelTypeData 3=スキルレベル、4=未確定（9段階）
+    # axisの値は予想であり検討事項。levelTypeData 3=スキルレベル、4=ランク（9段階）
     # LevelUp形式=素質レベルとみているが、いずれも実データで裏付けが取れていない
     parts = value.split(",")
     info = {"source": value, "values": self.param_values(value)}
@@ -111,7 +111,8 @@ class Resolver:
       info["level_data"] = record.get("LevelData")
       info["skill_id"] = record.get("SkillId")
       info["skill_slot_type"] = record.get("SkillSlotType")
-      info["axis"] = "skill_level" if record.get("levelTypeData") == 3 else f"level_type_{record.get('levelTypeData')}"
+      axis_map = {3: "skill_level", 4: "rank"}
+      info["axis"] = axis_map.get(record.get("levelTypeData"), f"level_type_{record.get('levelTypeData')}")
     elif len(parts) > 1 and parts[1] == "LevelUp":
       info["kind"] = "level_up"
       info["axis"] = "potential_level"
