@@ -190,10 +190,10 @@ def potential_rows(items, style, group, color):
       continue
     build = item.get("build")
     label = f"特化構築{build}" if build in (1, 2) else "汎用素質"
-    # 虹素質はCorner=1、コア素質はピンク
+    # 虹素質はItemのRarity=1、コア素質はピンク
     if item.get("branch_type") in (1, 2):
       bg = "#ff49c3"
-    elif item.get("corner") == 1:
+    elif item.get("rarity") == 1:
       bg = "#8057ff"
     else:
       bg = "#de8a0b"
@@ -216,8 +216,12 @@ def render_potentials(data, style):
       lines.append(f"&switch(range,group={group},start=6){{1:9:1}};")
     lines += ["|CENTER:80|CENTER:100|LEFT:500|c",
               "|>|>|BGCOLOR(#dde5ef):CENTER:~&color(#2b477b){''サブ素質 (Lv1/Lv6)''};|"]
-    subs = potentials.get(sub_slot, []) + potentials.get("common_sub", [])
-    subs = sorted(subs, key=lambda item: (item.get("build") or 9, item.get("corner") or 9))
+    own = [(0, item) for item in potentials.get(sub_slot, [])]
+    common = [(1, item) for item in potentials.get("common_sub", [])]
+    subs = [item for _, item in sorted(
+      own + common,
+      key=lambda pair: (pair[1].get("build") or 9, pair[0], pair[1].get("rarity") or 9, pair[1].get("corner") or 9),
+    )]
     lines += potential_rows(subs, style, group, "#f98136")
   return lines
 

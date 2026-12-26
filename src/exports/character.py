@@ -118,6 +118,7 @@ def collect_potentials(loader, resolver, character_id):
         "build": potential.get("Build"),
         "branch_type": potential.get("BranchType"),
         "corner": potential.get("Corner"),
+        "rarity": loader.bin_table("Item").get(str(potential_id), {}).get("Rarity"),
         "max_level": potential.get("MaxLevel"),
         "brief": brief,
         "desc": desc,
