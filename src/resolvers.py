@@ -69,24 +69,23 @@ class Resolver:
       return f"{value * 100:g}"
     return f"{value:g}"
 
-  def param_display(self, value):
-    # 可変Paramは最低値〜最高値、固定Paramはそのまま返す
+  def param_values(self, value):
+    # レベルごとの表示値を配列で返す。固定値は要素1つ
     parts = value.split(",")
     if parts[0] == "HitDamage":
-      low = self._format(parts, self._raw_value(parts, 1))
-      high = self._format(parts, self._raw_value(parts, 10))
-      return low if low == high else f"{low}～{high}"
+      return [self._format(parts, self._raw_value(parts, level)) for level in range(1, 11)]
     if len(parts) > 1 and parts[1] == "LevelUp":
-      low = self._format(parts, self._raw_value(parts, 1))
-      try:
-        high = self._format(parts, self._raw_value(parts, 6))
-      except KeyError:
-        return low
-      return low if low == high else f"{low}～{high}"
-    return self._format(parts, self._raw_value(parts, 1))
+      values = []
+      for level in range(1, 7):
+        try:
+          values.append(self._format(parts, self._raw_value(parts, level)))
+        except KeyError:
+          break
+      return values
+    return [self._format(parts, self._raw_value(parts, 1))]
 
   def fill_params(self, record, texts):
-    # 本文に現れるプレースホルダだけを解決して差し込む
+    # 本文はプレースホルダのまま残し、使用Paramの値配列だけ返す
     used = set()
     for text in texts:
       if text:
@@ -94,13 +93,5 @@ class Resolver:
     values = {}
     for field in sorted(used):
       if isinstance(record.get(field), str):
-        values[field] = self.param_display(record[field])
-    filled = []
-    for text in texts:
-      if text is None:
-        filled.append(None)
-        continue
-      for field, display in values.items():
-        text = text.replace(f"&{field}&", display)
-      filled.append(text)
-    return filled, values
+        values[field] = self.param_values(record[field])
+    return texts, values
