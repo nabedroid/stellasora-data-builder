@@ -44,6 +44,7 @@ def collect_basic(loader, resolver, record):
     "id": record["Id"],
     "name": resolver.text("Character", record.get("Name")),
     "grade": record.get("Grade"),
+    "element": {1: "水", 2: "火", 3: "地", 4: "風", 5: "光", 6: "闇"}.get(record.get("EET")),
     "faction": record.get("Faction"),
     "class": record.get("Class"),
     "attack_type": record.get("CharacterAttackType"),
