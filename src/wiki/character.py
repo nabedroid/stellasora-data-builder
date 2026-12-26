@@ -254,7 +254,7 @@ def render_character(data, style="legacy"):
   return "\n\n".join("\n".join(section) for section in sections) + "\n"
 
 
-def export(output_dir, style="legacy"):
+def export(output_dir, style="legacy", character_id=None):
   # 集約JSONから巡遊者ページを出力する
   source_dir = os.path.join(output_dir, "character")
   out_dir = os.path.join(output_dir, "wiki", "character")
@@ -262,6 +262,8 @@ def export(output_dir, style="legacy"):
   count = 0
   for filename in sorted(os.listdir(source_dir)):
     if not filename.endswith(".json"):
+      continue
+    if character_id is not None and filename != f"{character_id}.json":
       continue
     with open(os.path.join(source_dir, filename), encoding="utf-8") as f:
       data = json.load(f)

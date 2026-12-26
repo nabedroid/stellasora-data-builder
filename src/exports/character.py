@@ -125,7 +125,7 @@ def collect_potentials(loader, resolver, character_id):
   return result
 
 
-def export(loader, output_dir):
+def export(loader, output_dir, target_id=None):
   # キャラごとに集約JSONを出力する
   resolver = Resolver(loader)
   characters = loader.bin_table("character")
@@ -157,6 +157,8 @@ def export(loader, output_dir):
   os.makedirs(out_dir, exist_ok=True)
   count = 0
   for record in sorted(characters.values(), key=lambda item: item["Id"]):
+    if target_id is not None and record["Id"] != target_id:
+      continue
     character_id = record["Id"]
     data = {
       "basic": collect_basic(loader, resolver, record),

@@ -49,6 +49,7 @@ def main():
     choices=["manifest", "achievement", "wiki-achievement", "character", "wiki-character", "all"],
     help="出力するカテゴリ。省略時はmanifest",
   )
+  parser.add_argument("--id", type=int, help="character/wiki-characterで出力する巡遊者ID")
   parser.add_argument("--style", default="legacy", choices=["legacy", "switch"],
                       help="wiki-characterの形式。legacyは現行、switchはswitchプラグイン形式")
   args = parser.parse_args()
@@ -68,11 +69,11 @@ def main():
   if args.command in ("achievement", "all"):
     achievement.export(loader, output_dir)
   if args.command in ("character", "all"):
-    character.export(loader, output_dir)
+    character.export(loader, output_dir, args.id)
   if args.command in ("wiki-achievement", "all"):
     wiki_achievement.export(output_dir)
   if args.command == "wiki-character":
-    wiki_character.export(output_dir, args.style)
+    wiki_character.export(output_dir, args.style, args.id)
 
 
 if __name__ == "__main__":
