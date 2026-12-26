@@ -49,6 +49,8 @@ def render_param(param, style, group, level=None):
   if level is not None:
     return values[min(level, len(values)) - 1]
   if param["axis"] == "potential_level" and len(values) > 1:
+    if values[0] == values[min(6, len(values)) - 1]:
+      return values[0]
     return f"{values[0]}~{values[min(6, len(values)) - 1]}"
   if param["axis"] == "skill_level" and len(values) > 1:
     return values[min(10, len(values)) - 1]
@@ -188,8 +190,15 @@ def potential_rows(items, style, group, color):
       continue
     build = item.get("build")
     label = f"特化構築{build}" if build in (1, 2) else "汎用素質"
+    # 虹素質はCorner=1、コア素質はピンク
+    if item.get("branch_type") in (1, 2):
+      bg = "#ff49c3"
+    elif item.get("corner") == 1:
+      bg = "#8057ff"
+    else:
+      bg = "#de8a0b"
     desc = fill_text(item.get("desc"), item["params"], style, group, color=color)
-    lines.append(f"|BGCOLOR(#de8a0b):~&nobold{{&color(#ffffff){{{label}}};}};|{cell(item.get('name') or '')}|{cell(desc)}|")
+    lines.append(f"|BGCOLOR({bg}):~&nobold{{&color(#ffffff){{{label}}};}};|{cell(item.get('name') or '')}|{cell(desc)}|")
   return lines
 
 
@@ -206,11 +215,10 @@ def render_potentials(data, style):
     if style == "switch":
       lines.append(f"&switch(range,group={group},start=6){{1:9:1}};")
     lines += ["|CENTER:80|CENTER:100|LEFT:500|c",
-              "|>|>|BGCOLOR(#dde5ef):CENTER:~&color(#2b477b){''サブ素質''};|"]
-    lines += potential_rows(potentials.get(sub_slot, []), style, group, "#f98136")
-  lines += ["", "|CENTER:80|CENTER:100|LEFT:500|c",
-            "|>|>|BGCOLOR(#dde5ef):CENTER:~&color(#2b477b){''共通サブ素質''};|"]
-  lines += potential_rows(potentials.get("common_sub", []), style, "potential_atk", "#f98136")
+              "|>|>|BGCOLOR(#dde5ef):CENTER:~&color(#2b477b){''サブ素質 (Lv1/Lv6)''};|"]
+    subs = potentials.get(sub_slot, []) + potentials.get("common_sub", [])
+    subs = sorted(subs, key=lambda item: (item.get("build") or 9, item.get("corner") or 9))
+    lines += potential_rows(subs, style, group, "#f98136")
   return lines
 
 
