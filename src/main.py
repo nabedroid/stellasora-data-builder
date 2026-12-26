@@ -7,6 +7,7 @@ import orjson
 from exports import achievement, character
 from loader import DataLoader
 from wiki import achievement as wiki_achievement
+from wiki import character as wiki_character
 
 
 def scan_input(input_dir):
@@ -45,9 +46,11 @@ def main():
     "command",
     nargs="?",
     default="manifest",
-    choices=["manifest", "achievement", "wiki-achievement", "character", "all"],
+    choices=["manifest", "achievement", "wiki-achievement", "character", "wiki-character", "all"],
     help="出力するカテゴリ。省略時はmanifest",
   )
+  parser.add_argument("--style", default="legacy", choices=["legacy", "switch"],
+                      help="wiki-characterの形式。legacyは現行、switchはswitchプラグイン形式")
   args = parser.parse_args()
 
   input_dir = os.environ.get("INPUT_DIR", "/data/input")
@@ -68,6 +71,8 @@ def main():
     character.export(loader, output_dir)
   if args.command in ("wiki-achievement", "all"):
     wiki_achievement.export(output_dir)
+  if args.command == "wiki-character":
+    wiki_character.export(output_dir, args.style)
 
 
 if __name__ == "__main__":

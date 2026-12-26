@@ -1,0 +1,273 @@
+import json
+import os
+import re
+
+
+# Wiki整形のベース。Paramの出し方だけを形式で切り替え、
+# switchプラグイン形式へ移行する際も本文の組み立ては変えない。
+
+SKILL_SECTIONS = (
+  ("normal", "通常攻撃", "skill1", "#4f658b"),
+  ("skill", "主力スキル", "skill2", "#4859af"),
+  ("assist_skill", "支援スキル", "skill3", "#4859af"),
+  ("ultimate", "必殺技", "skill4", "#c2459f"),
+)
+
+
+def convert_text(text):
+  if not text:
+    return ""
+  text = text.replace("\u000b", "&br;")
+  text = text.replace("\r\n", "&br;").replace("\n", "&br;")
+  text = re.sub(r"##([^#]+)#\d+#", r"&tooltip(\1,color=#6a90e7);", text)
+  text = re.sub(r"<color=#[0-9a-fA-F]+>", "", text).replace("</color>", "")
+  text = re.sub(r'<sprite name="[^"]*">', "", text)
+  return text.replace("==PLAYER_NAME==", "プレイヤー名")
+
+
+def render_param(param, style, group, level=None):
+  # Paramの値の出し方はここに集約する
+  values = param["values"]
+  if not values:
+    return ""
+  if style == "switch" and param["axis"] in ("skill_level", "potential_level") and len(values) > 1:
+    return "&switch(group=" + group + "){" + ":".join(values) + "};"
+  if level is not None:
+    return values[min(level, len(values)) - 1]
+  if param["axis"] == "potential_level" and len(values) > 1:
+    return f"{values[0]}～{values[min(6, len(values)) - 1]}"
+  if param["axis"] == "skill_level" and len(values) > 1:
+    return values[min(10, len(values)) - 1]
+  return values[-1]
+
+
+def fill_text(text, params, style, group, level=None, color="#f98136"):
+  def replace(match):
+    name = match.group(1)
+    param = params.get(name)
+    if param is None:
+      return match.group(0)
+    value = render_param(param, style, group, level)
+    return f"&color({color}){{{value}}};"
+  return convert_text(re.sub(r"&(Param\d+)&", replace, text or ""))
+
+
+def cell(text):
+  return f"BGCOLOR(#EEF5FF):~&nobold{{{text}}};"
+
+
+def render_basic(data):
+  basic = data["basic"]
+  tags = {tag["type"]: tag["name"] for tag in basic["tags"]}
+  lines = [
+    "*基本情報 [#Profile]",
+    "|CENTER:480|CENTER:80|CENTER:170|c",
+    "|>|>|~キャラ詳細|",
+    f"|&attachref({basic['name']}.png,zoom,480x600);|~名前|{basic['name']}|",
+    f"|~|~役割|{tags.get(1, '')}|",
+    f"|~|~性格|{tags.get(2, '')}|",
+    f"|~|~所属|{tags.get(3, '')}|",
+    f"|~|~CV|{basic.get('jp_cv') or ''}|",
+  ]
+  status = data.get("status") or []
+  if status:
+    first = min(status, key=lambda item: item["level"])
+    last = max(status, key=lambda item: item["level"])
+    lines += [
+      "",
+      "|>|>|>|>|>|~ステータス(Lv1/LvMAX)|",
+      "|CENTER:100|LEFT:132|CENTER:100|LEFT:132|CENTER:100|LEFT:133|c",
+      f"|~HP|{first['hp']}/{last['hp']}|~攻撃|{first['atk']}/{last['atk']}|~防御|{first['def']}/{last['def']}|",
+    ]
+  lines += [
+    "",
+    "|CENTER:752|c",
+    "|~フレーバーテキスト|",
+    f"|{cell(convert_text(basic.get('description')))}|",
+  ]
+  return lines
+
+
+def render_skills(data, style):
+  lines = ["*スキル [#skill]"]
+  for index, (slot, title, group, color) in enumerate(SKILL_SECTIONS, start=1):
+    skill = data["skills"].get(slot)
+    if not skill or skill.get("missing"):
+      continue
+    lines += ["", f"**{title} [#{group}]"]
+    if style == "switch":
+      lines.append(f"&switch(range,group={group},start=10){{1:13:1}};")
+    lines += [
+      "|CENTER:70|CENTER:670|c",
+      f"|画像|BGCOLOR({color}):CENTER:~&color(#ffffff){{''{skill.get('name') or title}（スキル{index}）''}};|",
+    ]
+    brief = fill_text(skill.get("brief"), skill["params"], style, group)
+    cooldown = skill.get("cooldown_sec")
+    if cooldown:
+      lines.append(f"|BGCOLOR(#eeeeee):~CD|{cooldown:g}秒|~要約|{cell(brief)}|")
+    else:
+      lines.append(f"|~要約|{cell(brief)}|")
+    if style == "switch":
+      desc = fill_text(skill.get("desc"), skill["params"], style, group)
+      lines.append(f"|~効果|{cell(desc)}|")
+    else:
+      lines.append("|~Lv|~効果|")
+      for level in range(1, 11):
+        desc = fill_text(skill.get("desc"), skill["params"], style, group, level)
+        lines.append(f"|{level}|{cell(desc)}|")
+  return lines
+
+
+def render_materials(data):
+  lines = ["*育成素材 [#material]"]
+  for title, records, label in (
+    ("昇格に必要な素材数", data.get("advance") or [], "ランク"),
+    ("スキルアップに必要な素材数", data.get("skill_upgrade") or [], "レベル"),
+  ):
+    material_ids = []
+    for record in records:
+      for material in record["materials"]:
+        if material["id"] not in material_ids:
+          material_ids.append(material["id"])
+    lines += ["", f"#accordion({title},**,close){{{{"]
+    header = "|".join([""] + [str(material_id) for material_id in material_ids] + ["ドーラ"])
+    lines.append(f"|~{label}|{header}|h")
+    totals = {material_id: 0 for material_id in material_ids}
+    total_gold = 0
+    for record in records:
+      if record.get("from_level") == record.get("to_level"):
+        continue
+      quantities = {material["id"]: material["qty"] for material in record["materials"]}
+      for material_id, qty in quantities.items():
+        totals[material_id] += qty or 0
+      total_gold += record.get("gold") or 0
+      if "level" in record:
+        row_label = f"{record['level'] - 1}→{record['level']}"
+      else:
+        row_label = f"{record['from_level']}→{record['to_level']}"
+      row = "|".join(str(quantities.get(material_id, "")) for material_id in material_ids)
+      lines.append(f"|{row_label}|{row}|{record.get('gold') or ''}|")
+    total_row = "|".join(str(totals[material_id]) for material_id in material_ids)
+    lines.append(f"|合計|{total_row}|{total_gold}|")
+    lines.append("}}")
+  return lines
+
+
+def potential_rows(items, style, group, color):
+  lines = []
+  for item in items:
+    if item.get("missing"):
+      continue
+    build = item.get("build")
+    label = f"特化構築{build}" if build in (1, 2) else "汎用素質"
+    desc = fill_text(item.get("desc"), item["params"], style, group, color=color)
+    lines.append(f"|BGCOLOR(#de8a0b):~&nobold{{&color(#ffffff){{{label}}};}};|{cell(item.get('name') or '')}|{cell(desc)}|")
+  return lines
+
+
+def render_potentials(data, style):
+  lines = ["*素質 [#potential]"]
+  potentials = data["potentials"]
+  for title, core_slot, sub_slot, group in (
+    ("主力", "master_core", "master_sub", "potential_atk"),
+    ("支援", "assist_core", "assist_sub", "potential_sup"),
+  ):
+    lines += ["", f"**{title} [#{group}]", "|CENTER:80|CENTER:100|LEFT:500|c",
+              "|>|>|BGCOLOR(#264379):CENTER:~&color(#f9f8fa){''コア素質''};|"]
+    lines += potential_rows(potentials.get(core_slot, []), style, group, "#0cbcc3")
+    if style == "switch":
+      lines.append(f"&switch(range,group={group},start=6){{1:9:1}};")
+    lines += ["|CENTER:80|CENTER:100|LEFT:500|c",
+              "|>|>|BGCOLOR(#dde5ef):CENTER:~&color(#2b477b){''サブ素質''};|"]
+    lines += potential_rows(potentials.get(sub_slot, []), style, group, "#f98136")
+  lines += ["", "|CENTER:80|CENTER:100|LEFT:500|c",
+            "|>|>|BGCOLOR(#dde5ef):CENTER:~&color(#2b477b){''共通サブ素質''};|"]
+  lines += potential_rows(potentials.get("common_sub", []), style, "potential_atk", "#f98136")
+  return lines
+
+
+def render_talent(data, style):
+  lines = ["*心相 [#talent]", "|CENTER:40|CENTER:100|LEFT:530|c", "|~ランク|~名称|CENTER:~効果|h"]
+  numerals = ("I", "II", "III", "IV", "V")
+  for item in data.get("talent") or []:
+    if item.get("type") != 1:
+      continue
+    desc = fill_text(item.get("desc"), item["params"], style, "talent", color="#0cbcc3")
+    stage = numerals[item["stage"] - 1] if 1 <= item["stage"] <= 5 else item["stage"]
+    lines.append(f"|{stage}|{cell(item.get('title') or '')}|{cell(desc)}|")
+  return lines
+
+
+def render_plot(data):
+  lines = ["*巡遊者ストーリー [#trekker_story]", "#region(クリックで巡遊者ストーリーを開く)",
+           "|CENTER:100|CENTER:50|LEFT:|c", "|~タイトル|~話|CENTER:~あらすじ|h"]
+  for index, item in enumerate(data.get("plot") or [], start=1):
+    title = item.get("name") or "" if index == 1 else "~"
+    lines.append(f"|{title}|第{index}話|{cell(convert_text(item.get('summary')))}|")
+  lines.append("#endregion")
+  return lines
+
+
+def render_profile(data):
+  profile = data.get("profile") or {}
+  lines = ["*プロフィール [#profile]", "#region(SIZE(20){COLOR(RED){''ネタバレの危険性あり！''}})",
+           "|LEFT:90|LEFT:454|c", "|>|CENTER:SIZE(14):~基本情報|"]
+  for item in profile.get("base_info") or []:
+    content = item.get("updated_content") or item.get("content")
+    lines.append(f"|~{item.get('title') or ''}|{cell(convert_text(content))}|")
+  lines.append("")
+  lines.append("|LEFT:555|c")
+  for item in profile.get("archive") or []:
+    if item.get("type") == 1:
+      continue
+    lines.append(f"|CENTER:SIZE(14):~{item.get('title') or ''}|")
+    content = item.get("updated_content") or item.get("content")
+    lines.append(f"|{cell(convert_text(content))}|")
+  lines.append("#endregion")
+  return lines
+
+
+def render_voice(data):
+  lines = ["*ボイス [#voice]", "#region(クリックでボイス一覧を開く)", "|CENTER:150|LEFT:|c"]
+  for voice_type, title in ((1, "日常ボイス"), (2, "戦闘ボイス")):
+    lines.append(f"|>|CENTER:~{title}|")
+    for item in data.get("voice") or []:
+      if item.get("type") != voice_type:
+        continue
+      text = " ".join(item.get("lines") or []).replace("==RT==", " ")
+      lines.append(f"|{cell(item.get('title') or '')}|{cell(convert_text(text))}|")
+  lines.append("#endregion")
+  return lines
+
+
+def render_character(data, style="legacy"):
+  sections = [
+    render_basic(data),
+    render_skills(data, style),
+    render_materials(data),
+    render_potentials(data, style),
+    render_talent(data, style),
+    render_plot(data),
+    render_profile(data),
+    render_voice(data),
+  ]
+  return "\n\n".join("\n".join(section) for section in sections) + "\n"
+
+
+def export(output_dir, style="legacy"):
+  # 集約JSONから巡遊者ページを出力する
+  source_dir = os.path.join(output_dir, "character")
+  out_dir = os.path.join(output_dir, "wiki", "character")
+  os.makedirs(out_dir, exist_ok=True)
+  count = 0
+  for filename in sorted(os.listdir(source_dir)):
+    if not filename.endswith(".json"):
+      continue
+    with open(os.path.join(source_dir, filename), encoding="utf-8") as f:
+      data = json.load(f)
+    name = data["basic"]["name"] or filename[:-5]
+    path = os.path.join(out_dir, f"{name}.txt")
+    with open(path, "w", encoding="utf-8") as f:
+      f.write(render_character(data, style))
+    count += 1
+  print(f"wiki-character({style}): {count}件を{out_dir}に出力")
