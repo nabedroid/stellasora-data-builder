@@ -232,6 +232,9 @@ def material_table(title, records, label, columns):
       continue
     if not record["materials"] and not record.get("gold"):
       continue
+    # 現状の上限を超える分は出さない。昇格はランク8まで、スキルはレベル10まで
+    if record.get("level", 0) > 8 or record.get("to_level", 0) > 10:
+      continue
     quantities = {material["id"]: material["qty"] or 0 for material in record["materials"]}
     if "level" in record:
       row_label = f"{record['level'] - 1}→{record['level']}"
