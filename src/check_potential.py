@@ -22,6 +22,7 @@ def main():
   resolver = Resolver(loader)
   assignment = loader.bin_table("CharPotential").get(str(args.id), {})
   potentials = loader.bin_table("Potential")
+  items = loader.bin_table("Item")
   for slot, field in FIELDS:
     print(f"[{slot}]")
     for potential_id in assignment.get(field, []):
@@ -37,6 +38,7 @@ def main():
         "GameBookId=", record.get("GameBookId"),
         "EffectGroupId=", record.get("EffectGroupId"),
         "BuildScore=", record.get("BuildScore"),
+        "Item=", items.get(str(potential_id)),
       )
 
 
