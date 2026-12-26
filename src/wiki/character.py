@@ -49,7 +49,7 @@ def render_param(param, style, group, level=None):
   if level is not None:
     return values[min(level, len(values)) - 1]
   if param["axis"] == "potential_level" and len(values) > 1:
-    return f"{values[0]}～{values[min(6, len(values)) - 1]}"
+    return f"{values[0]}~{values[min(6, len(values)) - 1]}"
   if param["axis"] == "skill_level" and len(values) > 1:
     return values[min(10, len(values)) - 1]
   return values[-1]
