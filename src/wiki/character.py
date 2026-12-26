@@ -20,7 +20,8 @@ def convert_text(text):
   text = text.replace("\u000b", "&br;")
   text = text.replace("\r\n", "&br;").replace("\n", "&br;")
   text = re.sub(r"##([^#]+)#\d+#", r"&tooltip(\1,color=#6a90e7);", text)
-  text = re.sub(r"<color=#[0-9a-fA-F]+>", "", text).replace("</color>", "")
+  # ゲーム側の色タグをWikiの&colorに変換し、範囲はそのまま保つ
+  text = re.sub(r"<color=(#[0-9a-fA-F]+)>", r"&color(\1){", text).replace("</color>", "};")
   text = re.sub(r'<sprite name="[^"]*">', "", text)
   return text.replace("==PLAYER_NAME==", "プレイヤー名")
 
@@ -47,8 +48,7 @@ def fill_text(text, params, style, group, level=None, color="#f98136"):
     param = params.get(name)
     if param is None:
       return match.group(0)
-    value = render_param(param, style, group, level)
-    return f"&color({color}){{{value}}};"
+    return render_param(param, style, group, level)
   return convert_text(re.sub(r"&(Param\d+)&", replace, text or ""))
 
 
