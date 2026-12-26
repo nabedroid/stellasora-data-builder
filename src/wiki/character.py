@@ -69,7 +69,7 @@ def render_basic(data):
     "|CENTER:480|CENTER:80|CENTER:170|c",
     "|>|>|~キャラ詳細|",
     f"|&attachref({basic['name']}.png,zoom,480x600);|~名前|{basic['name']}|",
-    f"|~|~属性|{basic.get('element') or ''}|",
+    f"|~|~属性|&ref(img/{basic.get('element') or ''}属性.png,zoom,nolink,24x0);{basic.get('element') or ''}属性|",
     f"|~|~役割|{tags.get(1, '')}|",
     f"|~|~性格|{tags.get(2, '')}|",
     f"|~|~所属|{tags.get(3, '')}|",
