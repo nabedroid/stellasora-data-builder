@@ -90,6 +90,7 @@ def collect_skills(loader, resolver, record):
       "brief": brief,
       "desc": desc,
       "cooldown_sec": skill["SkillCD"] / 10000 if "SkillCD" in skill else None,
+      "ultra_energy": skill["UltraEnergy"] / 10000 if "UltraEnergy" in skill else None,
       "max_level": skill.get("MaxLevel"),
       "params": params,
     }

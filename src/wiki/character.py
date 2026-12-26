@@ -108,27 +108,41 @@ def render_skills(data, style):
     skill = data["skills"].get(slot)
     if not skill or skill.get("missing"):
       continue
-    lines += ["", f"**{title} [#{group}]"]
+    lines += ["", f"**{title} [#{group}]", ""]
     if style == "switch":
       lines.append(f"&switch(range,group={group},start=10){{1:13:1}};")
-    lines += [
-      "|CENTER:70|CENTER:670|c",
-      f"|BGCOLOR({ELEMENT_COLORS.get(data['basic'].get('element'), '')}):&ref(img/{data['basic']['id']}01_{image_name}.png,zoom,nolink,60x0);|BGCOLOR({color}):CENTER:~&color(#ffffff){{''{skill.get('name') or title}（スキル{index}）''}};|",
-    ]
+    image = f"BGCOLOR({ELEMENT_COLORS.get(data['basic'].get('element'), '')}):&ref(img/{data['basic']['id']}01_{image_name}.png,zoom,nolink,60x0);"
+    name = f"BGCOLOR({color}):CENTER:~&color(#ffffff){{''{skill.get('name') or title}（スキル{index}）''}};"
     brief = fill_text(skill.get("brief"), skill["params"], style, group)
+    brief_cell = f"BGCOLOR(#EEF5FF):CENTER:~&nobold{{{brief}}};"
     cooldown = skill.get("cooldown_sec")
-    if cooldown:
-      lines.append(f"|BGCOLOR(#eeeeee):~CD|{cooldown:g}秒|~要約|{cell(brief)}|")
+    cooldown = f"{cooldown:g}秒" if cooldown else ""
+    if slot == "normal":
+      lines += ["|CENTER:70|CENTER:670|c", f"|{image}|{name}|",
+                f"|~要約|{brief_cell}|", "|~Lv|~効果|"]
+      prefix = ""
+    elif slot == "ultimate":
+      sp = skill.get("ultra_energy")
+      sp = f"{sp:g}" if sp else ""
+      lines += ["|CENTER:70|CENTER:70|CENTER:70|CENTER:70|CENTER:70|CENTER:350|c",
+                f"|{image}|>|>|>|>|{name}|",
+                f"|BGCOLOR(#eeeeee):~CD|{cooldown}|BGCOLOR(#eeeeee):~消費SP|{sp}|~要約|{brief_cell}|",
+                "|~Lv|>|>|>|>|~効果|"]
+      prefix = "|>|>|>|>"
     else:
-      lines.append(f"|~要約|{cell(brief)}|")
+      lines += ["|CENTER:70|CENTER:70|CENTER:70|CENTER:510|c",
+                f"|{image}|>|>|{name}|",
+                f"|BGCOLOR(#eeeeee):~CD|{cooldown}|~要約|{brief_cell}|",
+                "|~Lv|>|>|~効果|"]
+      prefix = "|>|>"
     if style == "switch":
       desc = fill_text(skill.get("desc"), skill["params"], style, group)
-      lines.append(f"|~効果|{cell(desc)}|")
+      lines.append(f"|~効果{prefix}|BGCOLOR(#EEF5FF):&nobold{{{desc}}};|")
     else:
-      lines.append("|~Lv|~効果|")
-      for level in range(1, 11):
+      for level in range(1, 14):
+        label = str(level) if level <= 10 else f"BGCOLOR(#ffffcc):10+{level - 10}"
         desc = fill_text(skill.get("desc"), skill["params"], style, group, level)
-        lines.append(f"|{level}|{cell(desc)}|")
+        lines.append(f"|{label}{prefix}|BGCOLOR(#EEF5FF):&nobold{{{desc}}};|")
   return lines
 
 
