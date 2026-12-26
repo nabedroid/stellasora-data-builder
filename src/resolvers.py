@@ -94,5 +94,23 @@ class Resolver:
     values = {}
     for field in sorted(used):
       if isinstance(record.get(field), str):
-        values[field] = self.param_values(record[field])
+        values[field] = self.param_info(record[field])
     return texts, values
+
+
+  def param_info(self, value):
+    # 値配列と一緒に、依存軸の手がかりを保持する
+    parts = value.split(",")
+    info = {"source": value, "values": self.param_values(value)}
+    if parts[0] == "HitDamage":
+      record = self.loader.bin_table("HitDamage")[str(int(parts[2]))]
+      info["kind"] = "hit_damage"
+      info["level_type_data"] = record.get("levelTypeData")
+      info["level_data"] = record.get("LevelData")
+      info["skill_id"] = record.get("SkillId")
+      info["skill_slot_type"] = record.get("SkillSlotType")
+    elif len(parts) > 1 and parts[1] == "LevelUp":
+      info["kind"] = "level_up"
+    else:
+      info["kind"] = "fixed"
+    return info
