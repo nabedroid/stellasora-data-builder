@@ -73,7 +73,8 @@ class Resolver:
     # レベルごとの表示値を配列で返す。固定値は要素1つ
     parts = value.split(",")
     if parts[0] == "HitDamage":
-      return [self._format(parts, self._raw_value(parts, level)) for level in range(1, 11)]
+      record = self.loader.bin_table("HitDamage")[str(int(parts[2]))]
+      return [self._format(parts, value) for value in record["SkillPercentAmend"]]
     if len(parts) > 1 and parts[1] == "LevelUp":
       values = []
       for level in range(1, 7):
