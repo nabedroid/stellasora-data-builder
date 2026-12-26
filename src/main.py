@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 import orjson
 
-from exports import achievement
+from exports import achievement, character
 from loader import DataLoader
 from wiki import achievement as wiki_achievement
 
@@ -45,7 +45,7 @@ def main():
     "command",
     nargs="?",
     default="manifest",
-    choices=["manifest", "achievement", "wiki-achievement", "all"],
+    choices=["manifest", "achievement", "wiki-achievement", "character", "all"],
     help="出力するカテゴリ。省略時はmanifest",
   )
   args = parser.parse_args()
@@ -64,6 +64,8 @@ def main():
     export_manifest(input_dir, output_dir)
   if args.command in ("achievement", "all"):
     achievement.export(loader, output_dir)
+  if args.command in ("character", "all"):
+    character.export(loader, output_dir)
   if args.command in ("wiki-achievement", "all"):
     wiki_achievement.export(output_dir)
 
