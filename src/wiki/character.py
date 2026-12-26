@@ -71,35 +71,67 @@ def cell(text):
   return f"BGCOLOR(#EEF5FF):~&nobold{{{text}}};"
 
 
+MONTHS = ("雪月", "旅月", "鳴月", "清月", "花月", "雨月", "雷月", "熱月", "谷月", "狩月", "霧月", "霜月")
+
+
 def render_basic(data):
   basic = data["basic"]
   tags = {tag["type"]: tag["name"] for tag in basic["tags"]}
-  lines = [
-    "*基本情報 [#Profile]",
-    "|CENTER:480|CENTER:80|CENTER:170|c",
-    "|>|>|~キャラ詳細|",
-    f"|&attachref({basic['name']}.png,zoom,480x600);|~名前|{basic['name']}|",
-    f"|~|~属性|&ref(img/{basic.get('element') or ''}属性.png,zoom,nolink,24x0);{basic.get('element') or ''}属性|",
-    f"|~|~役割|{tags.get(1, '')}|",
-    f"|~|~性格|{tags.get(2, '')}|",
-    f"|~|~所属|{tags.get(3, '')}|",
-    f"|~|~CV|{basic.get('jp_cv') or ''}|",
+  profile = {item["title"]: item.get("updated_content") or item.get("content")
+             for item in (data.get("profile") or {}).get("base_info") or []}
+  rarity = {1: "★5", 2: "★4"}.get(basic.get("grade"), "")
+  birthday = basic.get("birthday") or ""
+  if "." in birthday:
+    month, day = birthday.split(".", 1)
+    birthday = f"{MONTHS[int(month) - 1]}{day}日（{month}月{day}日）"
+  element = basic.get("element") or ""
+  rows = [
+    ("名前", basic["name"]),
+    ("レアリティ", f"[[{rarity}]]" if rarity else ""),
+    ("属性", f"&ref(img/{element}属性.png,zoom,nolink,24x0);{element}属性"),
+    ("役割", tags.get(1, "")),
+    ("性格", tags.get(2, "")),
+    ("所属", tags.get(3, "")),
+    ("生年月日", birthday),
+    ("特技", profile.get("特技", "")),
+    ("住所", profile.get("住所", "")),
+    ("巡遊者歴", profile.get("巡遊者歴", "")),
+    ("武器", profile.get("武器", "")),
+    ("希望報酬", profile.get("希望報酬", "")),
+    ("CV", basic.get("jp_cv") or ""),
   ]
+  lines = ["*基本情報 [#Profile]", "|CENTER:480|CENTER:80|CENTER:170|c", "|>|>|~キャラ詳細|"]
+  for index, (label, value) in enumerate(rows):
+    image = f"&attachref({basic['name']}.webp,zoom,480x600);" if index == 0 else "~"
+    lines.append(f"|{image}|~{label}|{cell(convert_text(value))}|")
+  lines.append("")
   status = data.get("status") or []
   if status:
     first = min(status, key=lambda item: item["level"])
     last = max(status, key=lambda item: item["level"])
     lines += [
-      "",
       "|>|>|>|>|>|~ステータス(Lv1/LvMAX)|",
       "|CENTER:100|LEFT:132|CENTER:100|LEFT:132|CENTER:100|LEFT:133|c",
       f"|~HP|{first['hp']}/{last['hp']}|~攻撃|{first['atk']}/{last['atk']}|~防御|{first['def']}/{last['def']}|",
+      "",
     ]
+  reason = ""
+  for item in (data.get("profile") or {}).get("archive") or []:
+    if item.get("title") == "巡遊者になった理由":
+      reason = item.get("updated_content") or item.get("content") or ""
   lines += [
-    "",
     "|CENTER:752|c",
+    "|~入手方法|",
+    f"|{cell('')}|",
     "|~フレーバーテキスト|",
     f"|{cell(convert_text(basic.get('description')))}|",
+    "|~巡遊者になった理由|",
+    f"|{cell(convert_text(reason))}|",
+    "|~バージョン一覧|",
+    "|-",
+    "|>|~アップデート履歴|",
+    "|CENTER:80|LEFT:661|c",
+    "|||",
   ]
   return lines
 

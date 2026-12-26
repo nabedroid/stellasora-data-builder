@@ -10,7 +10,7 @@
 |---|---|---|
 | `id` | `bin/character.json` の `Id` | 巡遊者ID |
 | `name` | `Name` | ローカライズキー。`language/ja_JP/Character.json` で文字列化 |
-| `grade` | `Grade` | レアリティとの対応は未確認 |
+| `grade` | `Grade` | レアリティ。1=★5、2=★4とみられる |
 | `element` | `EET` | 属性。1=水、2=火、3=地、4=風、5=光、6=闇 |
 | `faction` | `Faction` | 未確認 |
 | `class` | `Class` | 未確認 |
